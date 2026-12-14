@@ -9,11 +9,12 @@ import { Container } from '@/components/container';
 import { StoreConsumer } from '@/components/store-consumer';
 import { Buttons } from '@/components/buttons';
 import { Categories } from '@/components/categories';
-import { SharedModal } from '@/components/modals/shared';
 import { SoundSearch } from '@/components/sound-search/sound-search';
 import { Toolbar } from '@/components/toolbar';
 import { SnackbarProvider } from '@/contexts/snackbar';
 import { MediaControls } from '@/components/media-controls';
+
+import { useExternalLinks } from '@/hooks/use-external-links';
 
 import { sounds } from '@/data/sounds';
 import { FADE_OUT } from '@/constants/events';
@@ -22,6 +23,8 @@ import type { Sound } from '@/data/types';
 import { subscribe } from '@/lib/event';
 
 export function App() {
+  useExternalLinks();
+
   const categories = useMemo(() => sounds.categories, []);
 
   const favorites = useSoundStore(useShallow(state => state.getFavorites()));
@@ -98,7 +101,6 @@ export function App() {
         </Container>
 
         <Toolbar />
-        <SharedModal />
         <SoundSearch />
       </StoreConsumer>
     </SnackbarProvider>

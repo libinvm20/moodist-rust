@@ -1,8 +1,5 @@
 ---
-import { pwaInfo } from 'virtual:pwa-info'; // eslint-disable-line
 import { Font } from 'astro:assets';
-
-import { Reload } from '@/components/reload';
 
 import { count } from '@/lib/sounds';
 
@@ -54,21 +51,8 @@ const description =
     <title>{title}</title>
     <meta content={title} name="title" />
     <meta content={description} name="description" />
-
-    <meta content={title} property="og:title" />
-    <meta content={description} property="og:description" />
-    <meta content="Moodist" property="og:site_name" />
-    <meta content="https://moodist.app" property="og:url" />
-    <meta content="website" property="og:type" />
-    <meta content="https://moodist.app/og.png" property="og:image" />
-
-    <meta content="summary_large_image" name="twitter:card" />
-
-    {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
   </head>
   <body>
     <slot />
-
-    <Reload client:load />
   </body>
 </html>

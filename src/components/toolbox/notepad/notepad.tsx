@@ -1,8 +1,9 @@
-import { useRef, useEffect } from 'react';
+import { useCallback, useRef, useEffect } from 'react';
 import { BiTrash } from 'react-icons/bi/index';
 import { LuCopy, LuDownload } from 'react-icons/lu/index';
 import { FaCheck } from 'react-icons/fa6/index';
 import { FaUndo } from 'react-icons/fa/index';
+import { invoke } from '@tauri-apps/api/core';
 
 import { Modal, ModalHeader, ModalTitle } from '@/components/modal';
 import { Button } from './button';
@@ -10,6 +11,7 @@ import { Button } from './button';
 import { useNoteStore } from '@/stores/note';
 import { useCopy } from '@/hooks/use-copy';
 import { download } from '@/helpers/download';
+import { isTauri } from '@/helpers/path';
 
 import styles from './notepad.module.css';
 import { Tooltip } from '@/components/tooltip';
@@ -46,6 +48,17 @@ export function Notepad({ onClose, show }: NotepadProps) {
     if (e.key === 'Escape') onClose();
   };
 
+  const saveNote = useCallback(() => {
+    if (isTauri()) {
+      invoke('save_text_file', {
+        defaultName: 'Moodist Note.txt',
+        contents: note,
+      });
+    } else {
+      download('Moodist Note.txt', note);
+    }
+  }, [note]);
+
   return (
     <Modal show={show} wide onClose={onClose}>
       <ModalHeader className={styles.header}>
@@ -60,7 +73,7 @@ export function Notepad({ onClose, show }: NotepadProps) {
             <Button
               icon={<LuDownload />}
               tooltip="Download Note"
-              onClick={() => download('Moodit Note.txt', note)}
+              onClick={saveNote}
             />
             <Button
               critical={!history}

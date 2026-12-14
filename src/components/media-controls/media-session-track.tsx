@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import { BrowserDetect } from '@/helpers/browser-detect';
+import { getAssetPath } from '@/helpers/path';
 
 import { useSoundStore } from '@/stores/sound';
 
@@ -92,7 +93,7 @@ export function MediaSessionTrack() {
       id="media-session-track"
       loop
       ref={masterAudioSoundRef}
-      src="/sounds/silence.wav"
+      src={getAssetPath('/sounds/silence.wav')}
     />
   );
 }
