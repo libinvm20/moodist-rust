@@ -40,8 +40,13 @@ The UI is built with Astro and rendered by the Tauri webview. The Rust side
 lives in `src-tauri/` and handles the window, tray icon, single-instance
 behavior and serving the bundled sounds.
 
-Sound files live in `sounds/` and are shipped as app resources, not embedded
-in the frontend build.
+Sound files live in `public/sounds/` and are bundled with the frontend, so the
+app works fully offline.
+
+## Credits
+
+- Original Moodist by [Maze ✦](https://github.com/remvze)
+- Rust desktop edition by [libinvm20](https://github.com/libinvm20)
 
 ## License
 

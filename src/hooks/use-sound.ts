@@ -62,6 +62,11 @@ export function useSound(
           setIsLoading(src, false);
           setHasLoaded(true);
         },
+        onloaderror: (_id, error) => {
+          setIsLoading(src, false);
+          // eslint-disable-next-line no-console
+          console.error(`Failed to load sound "${src}":`, error);
+        },
         preload: options.preload ?? false,
         src: src,
       });

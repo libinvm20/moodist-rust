@@ -5,7 +5,7 @@ import { Item } from '../item';
 export function Source() {
   return (
     <Item
-      href="https://github.com/remvze/moodist"
+      href="https://github.com/libinvm20/moodist-rust"
       icon={<LuGithub />}
       label="Source Code"
     />
