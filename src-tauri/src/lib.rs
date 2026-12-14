@@ -1,4 +1,7 @@
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Runtime};
+
+#[cfg(desktop)]
+use tauri::Manager;
 
 mod custom_sounds;
 mod mobile_audio;

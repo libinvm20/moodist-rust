@@ -54,10 +54,7 @@ mod android {
     Ok(intent)
   }
 
-  fn with_activity<F>(f: F) -> Result<(), String>
-  where
-    F: FnOnce(&mut jni::JNIEnv, &JObject) -> Result<(), String>,
-  {
+  pub fn start(title: &str) -> Result<(), String> {
     let android_context = ndk_context::android_context();
     let vm = unsafe { JavaVM::from_raw(android_context.vm().cast()) }
       .map_err(|error| error.to_string())?;
@@ -66,56 +63,56 @@ mod android {
       .map_err(|error| error.to_string())?;
     let activity = unsafe { JObject::from_raw(android_context.context().cast()) };
 
-    f(&mut env, &activity)
-  }
+    let intent = service_intent(&mut env, &activity, Some(title))?;
 
-  pub fn start(title: &str) -> Result<(), String> {
-    with_activity(|env, activity| {
-      let intent = service_intent(env, activity, Some(title))?;
+    let version_class = env
+      .find_class("android/os/Build$VERSION")
+      .map_err(|error| error.to_string())?;
+    let sdk = env
+      .get_static_field(version_class, "SDK_INT", "I")
+      .map_err(|error| error.to_string())?
+      .i()
+      .map_err(|error| error.to_string())?;
 
-      let version_class = env
-        .find_class("android/os/Build$VERSION")
-        .map_err(|error| error.to_string())?;
-      let sdk = env
-        .get_static_field(version_class, "SDK_INT", "I")
-        .map_err(|error| error.to_string())?
-        .i()
-        .map_err(|error| error.to_string())?;
+    let method = if sdk >= 26 {
+      "startForegroundService"
+    } else {
+      "startService"
+    };
 
-      let method = if sdk >= 26 {
-        "startForegroundService"
-      } else {
-        "startService"
-      };
+    env
+      .call_method(
+        &activity,
+        method,
+        "(Landroid/content/Intent;)Landroid/content/ComponentName;",
+        &[JValue::Object(&intent)],
+      )
+      .map_err(|error| error.to_string())?;
 
-      env
-        .call_method(
-          activity,
-          method,
-          "(Landroid/content/Intent;)Landroid/content/ComponentName;",
-          &[JValue::Object(&intent)],
-        )
-        .map_err(|error| error.to_string())?;
-
-      Ok(())
-    })
+    Ok(())
   }
 
   pub fn stop() -> Result<(), String> {
-    with_activity(|env, activity| {
-      let intent = service_intent(env, activity, None)?;
+    let android_context = ndk_context::android_context();
+    let vm = unsafe { JavaVM::from_raw(android_context.vm().cast()) }
+      .map_err(|error| error.to_string())?;
+    let mut env = vm
+      .attach_current_thread()
+      .map_err(|error| error.to_string())?;
+    let activity = unsafe { JObject::from_raw(android_context.context().cast()) };
 
-      env
-        .call_method(
-          activity,
-          "stopService",
-          "(Landroid/content/Intent;)Z",
-          &[JValue::Object(&intent)],
-        )
-        .map_err(|error| error.to_string())?;
+    let intent = service_intent(&mut env, &activity, None)?;
 
-      Ok(())
-    })
+    env
+      .call_method(
+        &activity,
+        "stopService",
+        "(Landroid/content/Intent;)Z",
+        &[JValue::Object(&intent)],
+      )
+      .map_err(|error| error.to_string())?;
+
+    Ok(())
   }
 }
 
