@@ -1,6 +1,7 @@
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Runtime};
+use tauri_plugin_notification::NotificationExt;
 
 fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
   if let Some(window) = app.get_webview_window("main") {
@@ -76,6 +77,7 @@ pub fn run() {
     .plugin(tauri_plugin_window_state::Builder::default().build())
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
+    .plugin(tauri_plugin_notification::init())
     .invoke_handler(tauri::generate_handler![save_text_file])
     .setup(|app| {
       if cfg!(debug_assertions) {
@@ -95,6 +97,14 @@ pub fn run() {
       if let tauri::WindowEvent::CloseRequested { api, .. } = event {
         api.prevent_close();
         let _ = window.hide();
+
+        let _ = window
+          .app_handle()
+          .notification()
+          .builder()
+          .title("Moodist is still running")
+          .body("Moodist keeps playing in the background. Reopen it from the system tray.")
+          .show();
       }
     })
     .run(tauri::generate_context!())
