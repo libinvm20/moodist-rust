@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-69.85 -103.39 160 160" role="img" aria-label="LYK CLOUD">
+  <defs>
+    <clipPath id="cut">
+      <path clip-rule="evenodd" d="M-50 -50H200V200H-50Z M26 82A20 20 0 0 1 20.53 42.76A26 26 0 0 1 71.36 42.28A20 20 0 0 1 68 82Z"/>
+    </clipPath>
+    <linearGradient id="fL" gradientUnits="userSpaceOnUse" x1="10" y1="26" x2="84" y2="78">
+      <stop offset="0" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="bL" gradientUnits="userSpaceOnUse" x1="52" y1="22" x2="98" y2="54">
+      <stop offset="0" stop-color="#06B6D4"/>
+      <stop offset="1" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0.00 -22.52) scale(1.45) translate(-54 -50)">
+    <g clip-path="url(#cut)">
+      <path d="M26 78A16 16 0 0 1 24.08 46.12A22 22 0 0 1 67.91 46.00A16 16 0 1 1 68 78Z" transform="translate(46 6) scale(.62)" fill="url(#bL)"/>
+    </g>
+    <path d="M26 78A16 16 0 0 1 24.08 46.12A22 22 0 0 1 67.91 46.00A16 16 0 1 1 68 78Z M36 40A4 4 0 0 1 44 40V62H56A4 4 0 0 1 56 70H40A4 4 0 0 1 36 66Z" fill="url(#fL)" fill-rule="evenodd"/>
+  </g>
+</svg>
