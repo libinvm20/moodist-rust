@@ -1,8 +1,13 @@
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { BiSolidHeart } from 'react-icons/bi/index';
 import { Howler } from 'howler';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { invoke } from '@tauri-apps/api/core';
+import {
+  isPermissionGranted,
+  requestPermission,
+} from '@tauri-apps/plugin-notification';
 
 import { useSoundStore } from '@/stores/sound';
 import { useCustomSoundsStore } from '@/stores/custom-sounds';
@@ -22,7 +27,7 @@ import { ManageSoundsModal } from '@/components/modals/manage-sounds';
 import { useExternalLinks } from '@/hooks/use-external-links';
 import { useSoundCatalog } from '@/hooks/use-sound-catalog';
 
-import { isTauri } from '@/helpers/path';
+import { isAndroid, isTauri } from '@/helpers/path';
 
 import { FADE_OUT } from '@/constants/events';
 
@@ -41,13 +46,16 @@ export function App() {
   const pause = useSoundStore(state => state.pause);
   const lock = useSoundStore(state => state.lock);
   const unlock = useSoundStore(state => state.unlock);
+  const isPlaying = useSoundStore(state => state.isPlaying);
+  const anySelected = useSoundStore(state => !state.noSelected());
+  const serviceRunning = useRef(false);
 
   useEffect(() => {
     loadCustomSounds();
   }, [loadCustomSounds]);
 
   useEffect(() => {
-    if (!isTauri()) return;
+    if (!isTauri() || isAndroid()) return;
 
     const unlisten = getCurrentWebview().onDragDropEvent(event => {
       if (event.payload.type === 'drop') {
@@ -61,6 +69,29 @@ export function App() {
       unlisten.then(callback => callback());
     };
   }, [openImport]);
+
+  useEffect(() => {
+    if (!isTauri() || !isAndroid()) return;
+
+    const shouldRun = isPlaying && anySelected;
+
+    if (shouldRun && !serviceRunning.current) {
+      serviceRunning.current = true;
+
+      (async () => {
+        try {
+          if (!(await isPermissionGranted())) await requestPermission();
+          await invoke('start_playback_service', { title: 'Moodist' });
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error('Could not start playback service:', error);
+        }
+      })();
+    } else if (!shouldRun && serviceRunning.current) {
+      serviceRunning.current = false;
+      invoke('stop_playback_service').catch(() => {});
+    }
+  }, [isPlaying, anySelected]);
 
   const favoriteSounds = useMemo(() => {
     const favoriteSounds = categories

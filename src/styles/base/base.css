@@ -46,6 +46,14 @@ body {
   color: var(--color-foreground);
   background-color: var(--color-background);
   overflow-x: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
 }
 
 select option {

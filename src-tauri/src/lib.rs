@@ -1,14 +1,20 @@
-use tauri::menu::{Menu, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Runtime};
-use tauri_plugin_notification::NotificationExt;
 
 mod custom_sounds;
+mod mobile_audio;
 
 use custom_sounds::{
   delete_custom_sound, import_sounds, list_custom_sounds, update_custom_sound, CustomSoundsLock,
 };
 
+#[cfg(desktop)]
+use tauri::menu::{Menu, MenuItem};
+#[cfg(desktop)]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+#[cfg(desktop)]
+use tauri_plugin_notification::NotificationExt;
+
+#[cfg(desktop)]
 fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
   if let Some(window) = app.get_webview_window("main") {
     let _ = window.show();
@@ -17,6 +23,7 @@ fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
   }
 }
 
+#[cfg(desktop)]
 fn setup_tray<R: Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
   let show = MenuItem::with_id(app, "show", "Show Moodist", true, None::<&str>)?;
   let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
@@ -74,13 +81,28 @@ async fn save_text_file<R: Runtime>(
   Ok(Some(path.to_string_lossy().into_owned()))
 }
 
+#[tauri::command]
+fn start_playback_service(title: String) -> Result<(), String> {
+  mobile_audio::start(&title)
+}
+
+#[tauri::command]
+fn stop_playback_service() -> Result<(), String> {
+  mobile_audio::stop()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  let builder = tauri::Builder::default();
+
+  #[cfg(desktop)]
+  let builder = builder
     .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
       show_main_window(app);
     }))
-    .plugin(tauri_plugin_window_state::Builder::default().build())
+    .plugin(tauri_plugin_window_state::Builder::default().build());
+
+  builder
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_notification::init())
@@ -90,7 +112,9 @@ pub fn run() {
       list_custom_sounds,
       import_sounds,
       update_custom_sound,
-      delete_custom_sound
+      delete_custom_sound,
+      start_playback_service,
+      stop_playback_service
     ])
     .setup(|app| {
       if cfg!(debug_assertions) {
@@ -101,12 +125,14 @@ pub fn run() {
         )?;
       }
 
+      #[cfg(desktop)]
       setup_tray(app)?;
 
       Ok(())
     })
     .on_window_event(|window, event| {
       // Keep the app running in the tray when the window is closed.
+      #[cfg(desktop)]
       if let tauri::WindowEvent::CloseRequested { api, .. } = event {
         api.prevent_close();
         let _ = window.hide();
@@ -119,6 +145,9 @@ pub fn run() {
           .body("Moodist keeps playing in the background. Reopen it from the system tray.")
           .show();
       }
+
+      #[cfg(mobile)]
+      let _ = (window, event);
     })
     .run(tauri::generate_context!())
     .expect("error while building tauri application");

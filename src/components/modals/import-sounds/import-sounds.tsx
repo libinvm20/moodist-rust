@@ -12,6 +12,7 @@ import {
 
 import { useSnackbar } from '@/contexts/snackbar';
 import { pickAudioFiles } from '@/lib/file-picker';
+import { isAndroid } from '@/helpers/path';
 import { useCustomSoundsStore } from '@/stores/custom-sounds';
 import { useLibraryUiStore } from '@/stores/library-ui';
 import { sounds as catalog } from '@/data/sounds';
@@ -149,8 +150,8 @@ export function ImportSoundsModal() {
         </div>
       ) : (
         <p className={styles.empty}>
-          No files selected. Choose some audio files, or drag & drop them into
-          the window.
+          No files selected. Choose some audio files
+          {!isAndroid() && ', or drag & drop them into the window'}.
         </p>
       )}
 

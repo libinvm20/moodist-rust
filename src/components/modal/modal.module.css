@@ -140,3 +140,26 @@
     flex: 1;
   }
 }
+
+@media (width <= 600px) {
+  .modal {
+    top: 0;
+    left: 0;
+    height: 100%;
+    padding: 0;
+    transform: none;
+  }
+
+  .modal .content {
+    width: 100%;
+    max-width: none;
+    min-height: 100%;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    border: none;
+
+    &.wide {
+      width: 100%;
+      max-width: none;
+    }
+  }
+}

@@ -1,6 +1,6 @@
 .wrapper {
   position: fixed;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
   left: 0;
   z-index: 15;
   width: 100vw;
@@ -16,5 +16,21 @@
     display: flex;
     gap: 12px;
     align-items: center;
+  }
+}
+
+@media (width <= 600px) {
+  .wrapper {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+
+    .container {
+      padding-inline:
+        max(12px, env(safe-area-inset-left))
+        max(12px, env(safe-area-inset-right));
+    }
+
+    .actions {
+      gap: 8px;
+    }
   }
 }
