@@ -3,6 +3,12 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_notification::NotificationExt;
 
+mod custom_sounds;
+
+use custom_sounds::{
+  delete_custom_sound, import_sounds, list_custom_sounds, update_custom_sound, CustomSoundsLock,
+};
+
 fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
   if let Some(window) = app.get_webview_window("main") {
     let _ = window.show();
@@ -78,7 +84,14 @@ pub fn run() {
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_notification::init())
-    .invoke_handler(tauri::generate_handler![save_text_file])
+    .manage(CustomSoundsLock(std::sync::Mutex::new(())))
+    .invoke_handler(tauri::generate_handler![
+      save_text_file,
+      list_custom_sounds,
+      import_sounds,
+      update_custom_sound,
+      delete_custom_sound
+    ])
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(

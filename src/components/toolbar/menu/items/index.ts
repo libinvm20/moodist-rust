@@ -17,3 +17,5 @@ export { Binaural as BinauralItem } from './binaural';
 export { Isochronic as IsochronicItem } from './isochronic';
 export { Lofi as LofiItem } from './lofi';
 export { Radio as RadioItem } from './radio';
+export { AddSound as AddSoundItem } from './add-sound';
+export { ManageSounds as ManageSoundsItem } from './manage-sounds';

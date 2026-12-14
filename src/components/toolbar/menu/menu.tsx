@@ -24,6 +24,8 @@ import {
   IsochronicItem,
   LofiItem,
   RadioItem,
+  AddSoundItem,
+  ManageSoundsItem,
 } from './items';
 import { Divider } from './divider';
 import { ShareLinkModal } from '@/components/modals/share-link';
@@ -156,6 +158,8 @@ export function Menu() {
                     <PresetsItem open={() => open('presets')} />
                     <ShareItem open={() => open('shareLink')} />
                     <ShuffleItem />
+                    <AddSoundItem />
+                    <ManageSoundsItem />
                     <SleepTimerItem open={() => open('sleepTimer')} />
 
                     <Divider />

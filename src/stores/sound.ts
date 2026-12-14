@@ -27,11 +27,14 @@ interface SoundStore {
   override: (sounds: Record<string, number>, pushToHistory?: boolean) => void;
   pause: () => void;
   play: () => void;
+  registerSounds: (ids: string[]) => void;
+  removeSound: (id: string) => void;
   restoreHistory: () => void;
   select: (id: string) => void;
   setVolume: (id: string, volume: number) => void;
   shuffle: () => void;
   sounds: Record<string, SoundValue>;
+  syncSounds: (extraIds: string[]) => void;
   toggleFavorite: (id: string) => void;
   toggleOscillation: (id: string) => void;
   togglePlay: () => void;
@@ -40,17 +43,21 @@ interface SoundStore {
   unselectAll: (pushToHistory?: boolean) => void;
 }
 
+function defaultSoundValue(): SoundValue {
+  return {
+    isFavorite: false,
+    isOscillating: false,
+    isSelected: false,
+    volume: 0.5,
+  };
+}
+
 function createInitialSounds() {
   const initialSounds: Record<string, SoundValue> = {};
 
   soundCategories.categories.forEach(category => {
     category.sounds.forEach(sound => {
-      initialSounds[sound.id] = {
-        isFavorite: false,
-        isOscillating: false,
-        isSelected: false,
-        volume: 0.5,
-      };
+      initialSounds[sound.id] = defaultSoundValue();
     });
   });
 
@@ -114,6 +121,29 @@ export const useSoundStore = create<SoundStore>()(
         set({ isPlaying: true });
       },
 
+      registerSounds(ids) {
+        const sounds = { ...get().sounds };
+        let changed = false;
+
+        ids.forEach(id => {
+          if (!sounds[id]) {
+            sounds[id] = defaultSoundValue();
+            changed = true;
+          }
+        });
+
+        if (changed) set({ sounds });
+      },
+
+      removeSound(id) {
+        const sounds = { ...get().sounds };
+
+        if (!(id in sounds)) return;
+
+        delete sounds[id];
+        set({ sounds });
+      },
+
       restoreHistory() {
         const history = get().history;
 
@@ -165,6 +195,32 @@ export const useSoundStore = create<SoundStore>()(
       },
 
       sounds: createInitialSounds(),
+
+      syncSounds(extraIds) {
+        const known = new Set([
+          ...Object.keys(createInitialSounds()),
+          ...extraIds,
+        ]);
+
+        const sounds = { ...get().sounds };
+        let changed = false;
+
+        known.forEach(id => {
+          if (!sounds[id]) {
+            sounds[id] = defaultSoundValue();
+            changed = true;
+          }
+        });
+
+        Object.keys(sounds).forEach(id => {
+          if (!known.has(id)) {
+            delete sounds[id];
+            changed = true;
+          }
+        });
+
+        if (changed) set({ sounds });
+      },
 
       toggleFavorite(id) {
         const sounds = get().sounds;

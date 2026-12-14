@@ -2,8 +2,11 @@ import { useMemo, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { BiSolidHeart } from 'react-icons/bi/index';
 import { Howler } from 'howler';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 
 import { useSoundStore } from '@/stores/sound';
+import { useCustomSoundsStore } from '@/stores/custom-sounds';
+import { useLibraryUiStore } from '@/stores/library-ui';
 
 import { Container } from '@/components/container';
 import { StoreConsumer } from '@/components/store-consumer';
@@ -13,10 +16,14 @@ import { SoundSearch } from '@/components/sound-search/sound-search';
 import { Toolbar } from '@/components/toolbar';
 import { SnackbarProvider } from '@/contexts/snackbar';
 import { MediaControls } from '@/components/media-controls';
+import { ImportSoundsModal } from '@/components/modals/import-sounds';
+import { ManageSoundsModal } from '@/components/modals/manage-sounds';
 
 import { useExternalLinks } from '@/hooks/use-external-links';
+import { useSoundCatalog } from '@/hooks/use-sound-catalog';
 
-import { sounds } from '@/data/sounds';
+import { isTauri } from '@/helpers/path';
+
 import { FADE_OUT } from '@/constants/events';
 
 import type { Sound } from '@/data/types';
@@ -25,12 +32,35 @@ import { subscribe } from '@/lib/event';
 export function App() {
   useExternalLinks();
 
-  const categories = useMemo(() => sounds.categories, []);
+  const categories = useSoundCatalog();
+
+  const loadCustomSounds = useCustomSoundsStore(state => state.load);
+  const openImport = useLibraryUiStore(state => state.openImport);
 
   const favorites = useSoundStore(useShallow(state => state.getFavorites()));
   const pause = useSoundStore(state => state.pause);
   const lock = useSoundStore(state => state.lock);
   const unlock = useSoundStore(state => state.unlock);
+
+  useEffect(() => {
+    loadCustomSounds();
+  }, [loadCustomSounds]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+
+    const unlisten = getCurrentWebview().onDragDropEvent(event => {
+      if (event.payload.type === 'drop') {
+        const paths = event.payload.paths;
+
+        if (paths.length) openImport(paths);
+      }
+    });
+
+    return () => {
+      unlisten.then(callback => callback());
+    };
+  }, [openImport]);
 
   const favoriteSounds = useMemo(() => {
     const favoriteSounds = categories
@@ -102,6 +132,8 @@ export function App() {
 
         <Toolbar />
         <SoundSearch />
+        <ImportSoundsModal />
+        <ManageSoundsModal />
       </StoreConsumer>
     </SnackbarProvider>
   );
