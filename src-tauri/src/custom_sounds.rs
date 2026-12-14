@@ -108,6 +108,21 @@ fn to_sound<R: Runtime>(app: &AppHandle<R>, entry: &IndexEntry) -> Option<Custom
   })
 }
 
+/// The file pickers on Android return `content://` URIs, which are not paths.
+/// Those get copied to a temporary file first; the flag tells the caller to
+/// clean it up afterwards.
+fn resolve_import_source(path: &str) -> Result<(PathBuf, bool), String> {
+  #[cfg(target_os = "android")]
+  if path.starts_with("content://") {
+    return match crate::android_content::copy_to_cache(path)? {
+      Some(copied) => Ok((PathBuf::from(copied), true)),
+      None => Err(format!("Could not read {path}")),
+    };
+  }
+
+  Ok((PathBuf::from(path), false))
+}
+
 #[tauri::command]
 pub fn list_custom_sounds<R: Runtime>(app: AppHandle<R>) -> Vec<CustomSound> {
   read_index(&app)
@@ -132,7 +147,14 @@ pub fn import_sounds<R: Runtime>(
   let mut errors = Vec::new();
 
   for file in files {
-    let source = PathBuf::from(&file.path);
+    let (source, is_temporary) = match resolve_import_source(&file.path) {
+      Ok(resolved) => resolved,
+      Err(error) => {
+        errors.push(error);
+        continue;
+      }
+    };
+
     let extension = source
       .extension()
       .and_then(|extension| extension.to_str())
@@ -140,7 +162,12 @@ pub fn import_sounds<R: Runtime>(
       .to_ascii_lowercase();
 
     if !ALLOWED_EXTENSIONS.contains(&extension.as_str()) || !source.is_file() {
-      errors.push(format!("Unsupported file: {}", source.display()));
+      errors.push(format!("Unsupported file: {}", file.path));
+
+      if is_temporary {
+        let _ = fs::remove_file(&source);
+      }
+
       continue;
     }
 
@@ -148,8 +175,14 @@ pub fn import_sounds<R: Runtime>(
     let file_name = format!("{id}.{extension}");
     let destination = dir.join(&file_name);
 
-    if let Err(error) = fs::copy(&source, &destination) {
-      errors.push(format!("Could not import {}: {error}", source.display()));
+    let copy_result = fs::copy(&source, &destination);
+
+    if is_temporary {
+      let _ = fs::remove_file(&source);
+    }
+
+    if let Err(error) = copy_result {
+      errors.push(format!("Could not import {}: {error}", file.path));
       continue;
     }
 

@@ -26,6 +26,8 @@ interface Draft {
 }
 
 function labelFromPath(path: string) {
+  if (path.startsWith('content://')) return 'Imported sound';
+
   const name = path.split(/[\\/]/).pop() || path;
 
   return name.replace(/\.[^.]+$/, '');

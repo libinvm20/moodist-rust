@@ -12,6 +12,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -38,10 +39,14 @@ const serviceDir = join(
 );
 
 mkdirSync(serviceDir, { recursive: true });
-copyFileSync(
-  join(root, 'android-overlay', 'PlaybackService.kt'),
-  join(serviceDir, 'PlaybackService.kt'),
-);
+
+const overlayDir = join(root, 'android-overlay');
+
+for (const file of readdirSync(overlayDir)) {
+  if (!file.endsWith('.kt')) continue;
+
+  copyFileSync(join(overlayDir, file), join(serviceDir, file));
+}
 
 // Android manifest
 const manifestPath = join(genAndroid, 'app', 'src', 'main', 'AndroidManifest.xml');

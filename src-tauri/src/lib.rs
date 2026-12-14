@@ -3,6 +3,7 @@ use tauri::{AppHandle, Runtime};
 #[cfg(desktop)]
 use tauri::Manager;
 
+mod android_content;
 mod custom_sounds;
 mod mobile_audio;
 
@@ -66,7 +67,7 @@ async fn save_text_file<R: Runtime>(
   default_name: String,
   contents: String,
 ) -> Result<Option<String>, String> {
-  use tauri_plugin_dialog::DialogExt;
+  use tauri_plugin_dialog::{DialogExt, FilePath};
 
   let Some(file_path) = app
     .dialog()
@@ -78,10 +79,29 @@ async fn save_text_file<R: Runtime>(
     return Ok(None);
   };
 
-  let path = file_path.into_path().map_err(|error| error.to_string())?;
-  std::fs::write(&path, contents).map_err(|error| error.to_string())?;
+  match file_path {
+    FilePath::Path(path) => {
+      std::fs::write(&path, contents).map_err(|error| error.to_string())?;
 
-  Ok(Some(path.to_string_lossy().into_owned()))
+      Ok(Some(path.to_string_lossy().into_owned()))
+    }
+    FilePath::Url(url) => {
+      #[cfg(target_os = "android")]
+      {
+        if android_content::write_text(url.as_str(), &contents)? {
+          Ok(Some(url.to_string()))
+        } else {
+          Err("Could not write the file".to_string())
+        }
+      }
+
+      #[cfg(not(target_os = "android"))]
+      {
+        let _ = url;
+        Err("Unsupported file location".to_string())
+      }
+    }
+  }
 }
 
 #[tauri::command]
