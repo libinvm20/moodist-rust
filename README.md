@@ -38,7 +38,14 @@ pnpm desktop:build  # build the Windows installer (NSIS)
 
 The UI is built with Astro and rendered by the Tauri webview. The Rust side
 lives in `src-tauri/` and handles the window, tray icon, single-instance
-behavior and serving the bundled sounds.
+behavior and native dialogs.
+
+### Upstream updates
+
+The original web app lives at [remvze/moodist](https://github.com/remvze/moodist).
+The **Sync upstream** GitHub Action runs daily: it merges upstream into an
+`upstream-sync` branch and opens a pull request for review. If the merge
+conflicts, it opens an issue instead so you can resolve it locally.
 
 Sound files live in `public/sounds/` and are bundled with the frontend, so the
 app works fully offline.

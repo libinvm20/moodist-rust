@@ -1,0 +1,105 @@
+name: Sync upstream
+
+on:
+  schedule:
+    # Every day at 04:00 UTC
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Merge upstream into a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git remote add upstream https://github.com/remvze/moodist.git
+          git fetch upstream main
+
+          if [ -z "$(git log HEAD..upstream/main --oneline)" ]; then
+            echo "Already up to date with upstream."
+            exit 0
+          fi
+
+          echo "New upstream commits:"
+          git log HEAD..upstream/main --oneline
+
+          git checkout -B upstream-sync
+
+          if ! git merge upstream/main --no-edit; then
+            git merge --abort
+
+            body=$(cat <<'EOF'
+The automatic merge of `remvze/moodist` into this repo failed because of conflicts.
+
+Resolve it locally:
+
+```sh
+git fetch upstream main
+git merge upstream/main
+```
+
+Then push the result to `main`. Upstream is the web version of Moodist, so
+PWA/Docker/web-only changes usually need to be dropped in favor of the Tauri
+desktop setup.
+EOF
+)
+
+            existing=$(gh issue list \
+              --search "Upstream sync needs a manual merge in:title" \
+              --state open \
+              --json number \
+              --jq '.[0].number')
+
+            if [ -z "$existing" ]; then
+              gh issue create \
+                --title "Upstream sync needs a manual merge" \
+                --body "$body"
+            fi
+
+            exit 1
+          fi
+
+          git push --force origin upstream-sync
+
+          existing_pr=$(gh pr list \
+            --head upstream-sync \
+            --json number \
+            --jq '.[0].number')
+
+          if [ -z "$existing_pr" ]; then
+            gh pr create \
+              --base main \
+              --head upstream-sync \
+              --title "chore: sync with upstream" \
+              --body "Automated merge of [remvze/moodist](https://github.com/remvze/moodist).
+
+Review before merging: upstream is the web version, so PWA, Docker and other
+web-only changes may need to be dropped in favor of the Tauri desktop setup."
+          else
+            echo "Pull request #$existing_pr already open."
+          fi
